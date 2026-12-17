@@ -135,7 +135,7 @@ const UPG = [
 const REPAIR_COST = 6, REPAIR_AMT = 35;
 
 const ET = {
-  drifter:  { hp: 30,  spd: 31, r: 15, dmg: 8,  ember: 1, eye: '#ff4d3d', wideRes: 1 },
+  drifter:  { hp: 30,  spd: 28, r: 15, dmg: 8,  ember: 1, eye: '#ff4d3d', wideRes: 1 },
   skitter:  { hp: 11,  spd: 76, r: 8,  dmg: 4,  ember: 1, eye: '#ffa23d', wideRes: 1 },
   splitter: { hp: 70,  spd: 25, r: 19, dmg: 10, ember: 3, eye: '#c46bff', wideRes: 1, split: 3 },
   hulk:     { hp: 200, spd: 16, r: 29, dmg: 24, ember: 6, eye: '#ff2a6a', wideRes: 0.3 },
@@ -371,7 +371,7 @@ function updateSpawns(dt) {
   const n = G.night;
   if (G.bossDue && G.t > 6) { spawnBoss(); G.bossDue = false; }
   if (G.nightT >= G.nightLen) return;
-  const interval = Math.max(0.32, (2.3 - 0.2 * Math.min(n, 9)) * (G.boss ? 1.7 : 1));
+  const interval = Math.max(0.32, (n === 1 ? 2.8 : 2.3 - 0.2 * Math.min(n, 9)) * (G.boss ? 1.7 : 1));
   G.spawnAcc += dt;
   while (G.spawnAcc >= interval) { G.spawnAcc -= interval; spawnEnemy(pickType(n)); }
   G.surgeT -= dt;
@@ -448,6 +448,7 @@ function hitIsland(dmg) {
 
 /* ---------------- update ---------------- */
 function update(dt) {
+  if (G.mode === 'cover') { for (const e of G.enemies) e.t += dt; if (G.boss) G.boss.t += dt; return; }
   if (G.mode === 'play') updatePlay(dt);
   else if (G.mode === 'dawn') {
     G.dawnT += dt; G.darkA = lerp(0.94, 0.35, clamp(G.dawnT / 2.5, 0, 1));
@@ -489,6 +490,7 @@ function updatePlay(dt) {
   let target = Math.atan2(input.my - H / 2, input.mx - W / 2);
   const wantFocus = (input.down || input.keyFocus);
   if (input.rotL || input.rotR) { target = G.beamA + (input.rotR ? 1 : -1) * 0.6; input.moved = false; }
+  else if (!input.moved) target = G.beamA;
   const turn = s.turn * (G.focus ? 0.7 : 1);
   const diff = angDiff(target, G.beamA);
   G.beamA += clamp(diff, -turn * dt, turn * dt);
@@ -678,6 +680,7 @@ function render() {
   drawRings();
   if (G.mode === 'play' || G.mode === 'pause' || G.mode === 'dawn') { drawWarnings(now); drawHUD(now); }
   if (G.mode === 'dawn') drawDawn();
+  if (G.mode === 'cover') drawCoverTitle();
   drawCursor(now);
   if (G.hitFlash > 0) { ctx.fillStyle = `rgba(160,20,20,${G.hitFlash * 0.5})`; ctx.fillRect(0, 0, W, H); }
 }
@@ -751,9 +754,9 @@ function drawBlob(x, y, r, pts, t, lit, flash, faceA) {
     k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
   }
   ctx.closePath();
-  ctx.fillStyle = flash > 0 ? '#5a2a1a' : '#0d0716'; ctx.fill();
-  ctx.lineWidth = 2 * S;
-  ctx.strokeStyle = lit > 0 ? `rgba(255,${140 + 60 * lit | 0},80,${0.5 + 0.5 * lit})` : 'rgba(80,50,120,0.6)';
+  ctx.fillStyle = flash > 0 ? '#7a3420' : (lit > 0 ? '#2a0f14' : '#0d0716'); ctx.fill();
+  ctx.lineWidth = (lit > 0 ? 3 : 2) * S;
+  ctx.strokeStyle = lit > 0 ? `rgba(255,${140 + 60 * lit | 0},80,${0.6 + 0.4 * lit})` : 'rgba(80,50,120,0.6)';
   ctx.stroke();
 }
 
@@ -835,9 +838,10 @@ function coneCut(c, cx, cy, a, half, R, alpha) {
   c.fillStyle = g; conePath(c, cx, cy, a, half, R); c.fill();
 }
 
+function liveMode() { return G.mode === 'play' || G.mode === 'pause' || G.mode === 'dawn' || G.mode === 'cover'; }
 function beamParams() {
   const s = st();
-  if (G.mode !== 'play' && G.mode !== 'pause' && G.mode !== 'dawn') return { half: 0.34, range: 360, focus: false, s };
+  if (!liveMode()) return { half: 0.34, range: 360, focus: false, s };
   return { half: G.focus ? s.halfF : s.halfW, range: G.focus ? s.rangeF : s.rangeW, focus: G.focus, s };
 }
 
@@ -859,7 +863,7 @@ function drawDarkness(now) {
   const flick = G.focusLock > 0 ? 0.4 + 0.3 * Math.sin(now * 40) : 1;
   coneCut(d, cx, cy, G.beamA, bp.half * 1.35, bp.range * S * 1.05, 0.45 * flick);
   coneCut(d, cx, cy, G.beamA, bp.half, bp.range * S, 1 * flick);
-  if (bp.s.twinDps && (G.mode === 'play' || G.mode === 'pause' || G.mode === 'dawn')) coneCut(d, cx, cy, G.twinA, bp.s.twinHalf, bp.s.twinRange * S, 0.75);
+  if (bp.s.twinDps && liveMode()) coneCut(d, cx, cy, G.twinA, bp.s.twinHalf, bp.s.twinRange * S, 0.75);
   // flare rings
   for (const rg of G.rings) {
     const a = clamp(1 - rg.t / 0.9, 0, 1);
@@ -893,15 +897,15 @@ function drawBeamGlow() {
   ctx.globalCompositeOperation = 'lighter';
   const R = bp.range * S;
   let g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
-  const warm = bp.focus ? '255,236,190' : '255,214,140';
-  g.addColorStop(0, `rgba(${warm},${(bp.focus ? 0.34 : 0.2) * flick})`); g.addColorStop(0.6, `rgba(${warm},${(bp.focus ? 0.12 : 0.07) * flick})`); g.addColorStop(1, `rgba(${warm},0)`);
+  const warm = bp.focus ? '255,236,190' : '255,200,120';
+  g.addColorStop(0, `rgba(${warm},${(bp.focus ? 0.5 : 0.32) * flick})`); g.addColorStop(0.6, `rgba(${warm},${(bp.focus ? 0.2 : 0.12) * flick})`); g.addColorStop(1, `rgba(${warm},0)`);
   ctx.fillStyle = g; conePath(ctx, cx, cy, G.beamA, bp.half, R); ctx.fill();
   if (bp.focus) {
     g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
     g.addColorStop(0, 'rgba(255,250,230,0.35)'); g.addColorStop(1, 'rgba(255,250,230,0)');
     ctx.fillStyle = g; conePath(ctx, cx, cy, G.beamA, bp.half * 0.35, R); ctx.fill();
   }
-  if (bp.s.twinDps && (G.mode === 'play' || G.mode === 'pause' || G.mode === 'dawn')) {
+  if (bp.s.twinDps && liveMode()) {
     const R2 = bp.s.twinRange * S;
     g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R2);
     g.addColorStop(0, 'rgba(160,220,255,0.16)'); g.addColorStop(1, 'rgba(160,220,255,0)');
@@ -936,7 +940,7 @@ function drawEyePair(x, y, fa, r, col, t, scale) {
   const ex = Math.cos(fa) * r * 0.35, ey = Math.sin(fa) * r * 0.35;
   const px = -Math.sin(fa) * r * 0.32, py = Math.cos(fa) * r * 0.32;
   const blink = (Math.sin(t * 0.9) > 0.97) ? 0.2 : 1;
-  const er = Math.max(1.4, r * 0.13) * scale;
+  const er = Math.max(1.8, r * 0.17) * scale;
   ctx.fillStyle = col; ctx.globalAlpha = 0.28;
   ctx.beginPath(); ctx.arc(x + ex + px, y + ey + py, er * 3, 0, TAU); ctx.arc(x + ex - px, y + ey - py, er * 3, 0, TAU); ctx.fill();
   ctx.globalAlpha = 1;
@@ -1033,7 +1037,7 @@ function drawHUD(now) {
   ctx.fillStyle = '#ffe0a0'; ctx.beginPath(); ctx.arc(W - 30 * u, 31 * u, 4 * u, 0, TAU); ctx.fill();
   ctx.globalCompositeOperation = 'source-over';
   ctx.font = `${Math.round(13 * u)}px Georgia, serif`; ctx.fillStyle = '#9fb0c8';
-  ctx.fillText(`${G.kills} shades burned`, W - 20 * u, 50 * u);
+  ctx.fillText(`${G.kills} shade${G.kills === 1 ? '' : 's'} burned`, W - 20 * u, 50 * u);
   // bottom: hull & oil
   const bw = Math.min(360 * u, W * 0.4), bx = W / 2 - bw / 2, by = H - 58 * u;
   ctx.textAlign = 'left'; ctx.font = `${Math.round(12 * u)}px Georgia, serif`;
@@ -1047,7 +1051,7 @@ function drawHUD(now) {
   const ready = G.flareCD <= 0;
   ctx.strokeStyle = ready ? '#ffd27a' : 'rgba(255,210,122,0.6)'; ctx.lineWidth = 3 * u;
   ctx.beginPath(); ctx.arc(fx, fy, fr, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - G.flareCD / s.flareCD)); ctx.stroke();
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ready ? '#ffe2a6' : '#8d9ab0'; ctx.font = `${Math.round(11 * u)}px Georgia, serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ready ? '#ffe2a6' : '#8d9ab0'; ctx.font = `${Math.round(9 * u)}px Georgia, serif`;
   ctx.fillText(ready ? 'FLARE' : Math.ceil(G.flareCD) + 's', fx, fy);
   ctx.textBaseline = 'top';
   // boss bar
@@ -1085,18 +1089,46 @@ function drawDawn() {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `${Math.round(56 * u)}px Georgia, serif`;
   ctx.fillStyle = `rgba(255,236,190,${a})`; ctx.fillText('Dawn', W / 2, H * 0.3);
   ctx.font = `italic ${Math.round(18 * u)}px Georgia, serif`; ctx.fillStyle = `rgba(220,210,190,${a})`;
-  ctx.fillText(`Night ${G.night} survived · ${G.nightKills} shades burned`, W / 2, H * 0.3 + 46 * u);
+  ctx.fillText(`Night ${G.night} survived · ${G.nightKills} shade${G.nightKills === 1 ? '' : 's'} burned`, W / 2, H * 0.3 + 46 * u);
   ctx.textBaseline = 'top';
 }
 
 function drawCursor(now) {
-  if (ui.classList.contains('on')) return;
+  if (ui.classList.contains('on') || G.mode === 'cover') return;
   const x = input.mx, y = input.my;
   const r = (G.focus ? 7 : 12) * Math.max(0.8, S);
   ctx.strokeStyle = G.focus ? 'rgba(255,245,210,0.95)' : 'rgba(255,214,140,0.8)'; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
   for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + now * 0.8; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r * 1.3, y + Math.sin(a) * r * 1.3); ctx.lineTo(x + Math.cos(a) * r * 1.9, y + Math.sin(a) * r * 1.9); ctx.stroke(); }
   ctx.fillStyle = '#fff2cc'; ctx.fillRect(x - 1, y - 1, 2, 2);
+}
+
+
+/* ---------------- cover image scene (?cover) ---------------- */
+function coverScene() {
+  G.mode = 'cover'; G.night = 7; G.up.twin = 2; G.up.wide = 1; G.focus = false; G.darkA = 0.93;
+  cam.x = W * 0.2; cam.y = 0;
+  const spots = [[-150, -210, 'drifter'], [-250, -60, 'skitter'], [-210, 150, 'splitter'], [-60, 260, 'drifter'], [120, 240, 'veiled'], [260, 120, 'hulk'], [300, -150, 'drifter'], [90, -300, 'skitter'], [-330, -250, 'drifter'], [-380, 60, 'skitter'], [180, 330, 'drifter'], [-120, 90, 'skitter']];
+  for (const [x, y, t] of spots) { spawnEnemy(t); const e = G.enemies[G.enemies.length - 1]; e.x = x; e.y = y; }
+  const segs = [];
+  for (let i = 0; i < 22; i++) { const a = -0.95 + i * 0.075; const r = 300 + i * 4; segs.push({ x: Math.cos(a) * r, y: Math.sin(a) * r }); }
+  G.boss = { hp: 1, maxHp: 1, segs, t: 0, lit: 1, flash: 0, mouth: 1, x: segs[0].x, y: segs[0].y };
+  G.beamA = Math.atan2(segs[0].y, segs[0].x) + 0.02;
+  G.twinA = Math.atan2(150, -210);
+  G.rings = [];
+  for (let k = 0; k < 14; k++) { const a = rand(0, TAU), d = rand(60, 200); G.embersFx.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, vx: 0, vy: 0, t: rand(0, 1) }); }
+  for (const e of G.enemies) { if (beamFactor(e.x, e.y, e.r, G.beamA, 0.4, 380) > 0 || beamFactor(e.x, e.y, e.r, G.twinA, 0.2, 330) > 0) e.lit = 1; }
+  showUI('');
+}
+function drawCoverTitle() {
+  const u = Math.min(W, H) / 630;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.shadowColor = 'rgba(255,170,70,0.8)'; ctx.shadowBlur = 30 * u;
+  ctx.fillStyle = '#ffe7b0'; ctx.font = `${Math.round(78 * u)}px Georgia, serif`;
+  ctx.fillText('LAST', 48 * u, H * 0.42); ctx.fillText('BEACON', 48 * u, H * 0.42 + 80 * u);
+  ctx.shadowBlur = 0;
+  ctx.font = `italic ${Math.round(22 * u)}px Georgia, serif`; ctx.fillStyle = '#c9d2e3';
+  ctx.fillText('Keep the light burning for seven nights.', 50 * u, H * 0.42 + 130 * u);
 }
 
 /* ---------------- loop ---------------- */
@@ -1111,7 +1143,7 @@ function frame(ts) {
 
 resize();
 input.mx = W / 2; input.my = H / 2 - 100;
-titleScreen();
+if (/[?&]cover/.test(location.search)) coverScene(); else titleScreen();
 requestAnimationFrame(frame);
 
 window.__lastBeacon = { G, st, newRun, startNight, spawnEnemy, fireFlare, buy, update, render, input, togglePause };
