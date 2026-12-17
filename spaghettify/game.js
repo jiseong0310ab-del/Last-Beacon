@@ -13,7 +13,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const pick = a => a[(Math.random() * a.length) | 0];
 
 // ---------------------------------------------------------------- tiers
-const R0 = 10, TR = 3, WIN_T = 7, GAIN = 0.6;
+const R0 = 10, TR = 3, WIN_T = 7, GAIN = 0.48;
 const floorOf = t => R0 * Math.pow(TR, t);
 const TIERS = ['Pebble Eater', 'Asteroid Hunter', 'Moon Muncher', 'Planet Crusher',
   'Star Swallower', 'Cluster Devourer', 'Galaxy Eater', 'Universe Eater'];
@@ -261,8 +261,8 @@ function spawnDust(dmin, dmax) {
 }
 function fillWorld(inner) {
   const vr = viewR();
-  for (let i = 0; i < 40; i++) spawnObj(vr * inner, vr * 1.4);
-  for (let i = 0; i < 110; i++) spawnDust(vr * Math.min(inner, 0.2), vr * 1.4);
+  for (let i = 0; i < 46; i++) spawnObj(vr * inner, vr * 1.4);
+  for (let i = 0; i < 150; i++) spawnDust(vr * Math.min(inner, 0.2), vr * 1.4);
 }
 function resetWorld() {
   objs = []; dust = []; rivals = []; parts = []; rings = []; eating = []; floats = [];
@@ -276,6 +276,9 @@ function startRun(fresh) {
   if (fresh) resetWorld();
   setMass(R0 * R0); G.tier = 0; G.peakR = R0; G.eaten = 0; G.runT = 0; G.won = false; G.rivalT = 14;
   G.mode = 'play'; G.hintT = 9;
+  // clear a safe pocket around the start and put some snacks in it
+  for (const o of objs) if (o.r >= p.r * 0.9 && Math.hypot(o.x - p.x, o.y - p.y) < o.r + p.r * 8) o.dead = true;
+  for (let i = 0; i < 7; i++) spawnObj(p.r * 2.2, p.r * 6, rand(0.15, 0.5));
   G.banner = { title: 'PEBBLE EATER', sub: 'Eat what is smaller. Dodge what is bigger.', t: 0 };
 }
 
@@ -517,8 +520,8 @@ function update(dt) {
   const keep = o => !o.dead && Math.hypot(o.x - p.x, o.y - p.y) < vr * 2.4 && o.r * cam.zoom > 0.35;
   objs = objs.filter(keep); dust = dust.filter(keep); rivals = rivals.filter(o => !o.dead);
   if (!COVER) {
-    for (let i = 0; i < 3 && objs.length < 44; i++) spawnObj(vr * 1.05, vr * 1.5);
-    for (let i = 0; i < 6 && dust.length < 110; i++) spawnDust(vr * 1.02, vr * 1.5);
+    for (let i = 0; i < 3 && objs.length < 48; i++) spawnObj(vr * 1.05, vr * 1.5);
+    for (let i = 0; i < 6 && dust.length < 150; i++) spawnDust(vr * 1.02, vr * 1.5);
   }
 
   // --- particles
@@ -557,12 +560,12 @@ function drawDisk(R, pal, t, back) {
   cx.save(); cx.globalCompositeOperation = 'lighter'; cx.scale(1, 0.27);
   const a0 = back ? Math.PI : 0, a1 = back ? TAU : Math.PI;
   for (let i = 0; i < 5; i++) {
-    cx.strokeStyle = 'rgba(' + pal.disk[i] + ',' + (0.6 - i * 0.1) + ')'; cx.lineWidth = R * (0.36 - i * 0.05);
-    cx.beginPath(); cx.arc(0, 0, R * (1.4 + i * 0.34), a0, a1); cx.stroke();
+    cx.strokeStyle = 'rgba(' + pal.disk[i] + ',' + (0.8 - i * 0.12) + ')'; cx.lineWidth = R * (0.55 - i * 0.07);
+    cx.beginPath(); cx.arc(0, 0, R * (1.38 + i * 0.42), a0, a1); cx.stroke();
   }
   cx.lineCap = 'round';
   for (let k = 0; k < 16; k++) {
-    const rr = R * (1.3 + ((k * 0.618) % 1) * 1.6), ang = (t * 3.2 / (rr / R) + k * 1.7) % TAU;
+    const rr = R * (1.3 + ((k * 0.618) % 1) * 2.1), ang = (t * 3.2 / (rr / R) + k * 1.7) % TAU;
     const a = ang, b = ang + 0.55;
     const s = Math.max(a, a0), e = Math.min(b, a1);
     if (e > s) { cx.strokeStyle = 'rgba(' + pal.ring + ',0.45)'; cx.lineWidth = R * 0.08; cx.beginPath(); cx.arc(0, 0, rr, s, e); cx.stroke(); }
@@ -578,7 +581,7 @@ function drawHole(x, y, R, pal, t, surge, alpha) {
   // glow
   cx.globalCompositeOperation = 'lighter';
   const gl = cx.createRadialGradient(x, y, R, x, y, R * (surge ? 4.2 : 3.2));
-  gl.addColorStop(0, 'rgba(' + pal.disk[1] + ',' + (surge ? 0.45 : 0.28) + ')'); gl.addColorStop(1, 'rgba(' + pal.disk[1] + ',0)');
+  gl.addColorStop(0, 'rgba(' + pal.disk[1] + ',' + (surge ? 0.55 : 0.38) + ')'); gl.addColorStop(1, 'rgba(' + pal.disk[1] + ',0)');
   cx.fillStyle = gl; cx.beginPath(); cx.arc(x, y, R * 4.2, 0, TAU); cx.fill();
   cx.globalCompositeOperation = 'source-over';
   cx.translate(x, y); cx.rotate(-0.2);
@@ -638,10 +641,11 @@ function render() {
   // dust
   cx.save(); cx.globalCompositeOperation = 'lighter';
   for (const o of dust) {
-    const [x, y] = toS(o.x, o.y), r = Math.max(0.8, o.r * Z);
+    const [x, y] = toS(o.x, o.y), r = Math.max(1.6 * D / 900, o.r * Z * 1.3);
     if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
-    cx.fillStyle = 'rgba(' + o.c + ',' + (0.55 + 0.35 * Math.sin(G.t * 3 + o.tw)) + ')';
-    cx.beginPath(); cx.arc(x, y, r, 0, TAU); cx.fill();
+    const a = 0.6 + 0.35 * Math.sin(G.t * 3 + o.tw);
+    cx.fillStyle = 'rgba(' + o.c + ',' + a * 0.22 + ')'; cx.beginPath(); cx.arc(x, y, r * 3, 0, TAU); cx.fill();
+    cx.fillStyle = 'rgba(' + o.c + ',' + a + ')'; cx.beginPath(); cx.arc(x, y, r, 0, TAU); cx.fill();
   }
   cx.restore();
   // objects
