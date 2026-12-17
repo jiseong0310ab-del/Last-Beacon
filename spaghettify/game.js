@@ -261,8 +261,8 @@ function spawnDust(dmin, dmax) {
 }
 function fillWorld(inner) {
   const vr = viewR();
-  for (let i = 0; i < 46; i++) spawnObj(vr * inner, vr * 1.4);
-  for (let i = 0; i < 150; i++) spawnDust(vr * Math.min(inner, 0.2), vr * 1.4);
+  for (let i = 0; i < 46; i++) spawnObj(vr * inner, vr * 1.25);
+  for (let i = 0; i < 150; i++) spawnDust(vr * Math.min(inner, 0.2), vr * 1.25);
 }
 function resetWorld() {
   objs = []; dust = []; rivals = []; parts = []; rings = []; eating = []; floats = [];
@@ -276,6 +276,8 @@ function startRun(fresh) {
   if (fresh) resetWorld();
   setMass(R0 * R0); G.tier = 0; G.peakR = R0; G.eaten = 0; G.runT = 0; G.won = false; G.rivalT = 14;
   G.mode = 'play'; G.hintT = 9;
+  const skip = /[?&]skip=(\d)/.exec(location.search || ''); // testing shortcut: start at a later tier
+  if (skip && fresh !== 'x') { G.tier = +skip[1]; setMass(Math.pow(floorOf(G.tier) * 1.2, 2)); cam.zoom = targetZoom(p.r); objs = []; dust = []; fillWorld(0.3); }
   // clear a safe pocket around the start and put some snacks in it
   for (const o of objs) if (o.r >= p.r * 0.9 && Math.hypot(o.x - p.x, o.y - p.y) < o.r + p.r * 8) o.dead = true;
   for (let i = 0; i < 7; i++) spawnObj(p.r * 2.2, p.r * 6, rand(0.15, 0.5));
@@ -517,11 +519,11 @@ function update(dt) {
 
   // --- cleanup & respawn
   const vr = viewR();
-  const keep = o => !o.dead && Math.hypot(o.x - p.x, o.y - p.y) < vr * 2.4 && o.r * cam.zoom > 0.35;
+  const keep = o => !o.dead && Math.hypot(o.x - p.x, o.y - p.y) < vr * 1.9 && o.r * cam.zoom > 0.35;
   objs = objs.filter(keep); dust = dust.filter(keep); rivals = rivals.filter(o => !o.dead);
   if (!COVER) {
-    for (let i = 0; i < 3 && objs.length < 48; i++) spawnObj(vr * 1.05, vr * 1.5);
-    for (let i = 0; i < 6 && dust.length < 150; i++) spawnDust(vr * 1.02, vr * 1.5);
+    for (let i = 0; i < 3 && objs.length < 48; i++) spawnObj(vr * 1.0, vr * 1.25);
+    for (let i = 0; i < 6 && dust.length < 150; i++) spawnDust(vr * 1.0, vr * 1.25);
   }
 
   // --- particles
@@ -787,7 +789,7 @@ function drawUI() {
   }
   if (G.mode === 'pause') overlay('PAUSED', ['Click or press P to resume', 'R restarts the run'], '#cfe2ff');
   if (G.mode === 'dead' && G.deadT > 0.6) {
-    const lines = ['Peak size: ' + fmtSize(G.peakR) + '  (' + TIERS[Math.min(G.tier, TIERS.length - 1)] + ')', 'Ate ' + G.eaten + ' things in ' + fmtT(G.runT), 'Best ever: ' + fmtSize(Math.max(G.best.peak, G.peakR)), '', 'Click or press R to try again'];
+    const lines = ['Peak size: ' + fmtSize(G.peakR) + '  (' + TIERS[Math.min(G.tier, TIERS.length - 1)] + ')', 'Ate ' + G.eaten + (G.eaten === 1 ? ' thing' : ' things') + ' in ' + fmtT(G.runT), 'Best ever: ' + fmtSize(Math.max(G.best.peak, G.peakR)), '', 'Click or press R to try again'];
     overlay('YOU EVAPORATED', lines, '#bfe4ff');
   }
   if (G.mode === 'win') overlay('YOU ATE THE UNIVERSE', ['Time: ' + fmtT(G.winT) + (G.best.win ? '   ·   Best: ' + fmtT(G.best.win) : ''), 'Ate ' + G.eaten + ' things', '', 'Click to keep eating (endless)'], '#ffe2b0');
