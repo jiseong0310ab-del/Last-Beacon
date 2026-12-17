@@ -663,6 +663,7 @@ function render() {
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
   const now = performance.now() / 1000;
+  ctx.fillStyle = '#0a2230'; ctx.fillRect(0, 0, W, H);
   ctx.drawImage(seaC, cam.x, cam.y, W, H);
   drawWaves(now);
   drawRocks();
