@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Last Beacon</title>
+<meta name="description" content="Keep the lighthouse burning for seven nights against the shadows that climb out of the sea.">
+<style>
+  html,body{margin:0;height:100%;background:#02040a;overflow:hidden;font-family:Georgia,"Times New Roman",serif;color:#e9e2cf;user-select:none;-webkit-user-select:none}
+  canvas{display:block;cursor:none}
+  #ui{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+  #ui.on{pointer-events:auto;background:radial-gradient(ellipse at center,rgba(2,4,12,.35),rgba(2,4,12,.8))}
+  .panel{max-width:min(920px,92vw);max-height:92vh;overflow:auto;text-align:center;padding:28px 34px;border-radius:14px;background:rgba(8,12,24,.72);border:1px solid rgba(255,214,140,.18);box-shadow:0 0 60px rgba(255,190,90,.08),inset 0 0 40px rgba(0,0,0,.5);backdrop-filter:blur(3px)}
+  .panel.clear{background:none;border:none;box-shadow:none;backdrop-filter:none}
+  h1{font-size:clamp(40px,8vw,96px);letter-spacing:.18em;margin:0 0 6px;font-weight:normal;color:#ffe7b0;text-shadow:0 0 24px rgba(255,190,90,.65),0 0 80px rgba(255,160,60,.35)}
+  h2{font-weight:normal;letter-spacing:.12em;color:#ffe2a6;margin:0 0 6px;font-size:clamp(24px,3.4vw,38px)}
+  .tag{font-style:italic;color:#b9c2d6;margin:4px auto 22px;max-width:560px;line-height:1.5}
+  .sub{color:#9fb0c8;margin:0 0 16px}
+  button{font:inherit;cursor:pointer;color:#1b1206;background:linear-gradient(#ffe2a0,#f0b85a);border:none;border-radius:8px;padding:11px 22px;margin:6px;font-size:18px;letter-spacing:.04em;box-shadow:0 0 18px rgba(255,190,90,.35)}
+  button:hover{filter:brightness(1.1)}
+  button.ghost{background:rgba(255,226,160,.08);color:#ffe2a6;border:1px solid rgba(255,214,140,.35);box-shadow:none}
+  .controls{margin-top:20px;color:#8d9ab0;font-size:14px;line-height:1.8}
+  .controls b{color:#d6c9a6;font-weight:normal;border:1px solid #4a4f60;border-radius:4px;padding:0 6px}
+  .best{margin-top:10px;color:#c9a86a;font-size:14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:8px 0 14px;text-align:left}
+  .card{display:flex;flex-direction:column;gap:4px;margin:0;padding:12px 14px;background:rgba(255,226,160,.06);color:#e9e2cf;border:1px solid rgba(255,214,140,.25);box-shadow:none;font-size:15px;text-align:left}
+  .card b{color:#ffe2a6;font-weight:normal;font-size:16px}
+  .card .d{color:#9fb0c8;font-size:13px}
+  .card .l{color:#f0b85a;letter-spacing:2px;font-size:12px}
+  .card .c{color:#ffd27a;font-size:13px}
+  .card:disabled{opacity:.38;cursor:default;filter:none}
+  .card.max .c{color:#7fd0a0}
+  .stats{display:flex;gap:26px;justify-content:center;margin:10px 0 18px;color:#cfd7e6;flex-wrap:wrap}
+  .stats div span{display:block;font-size:30px;color:#ffe2a6}
+  .ember{color:#ffb347}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="ui"></div>
+<script src="game.js"></script>
+</body>
+</html>
