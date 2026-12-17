@@ -819,13 +819,13 @@ function drawCoverTitle() {
 // ---------------------------------------------------------------- cover scene
 function coverScene() {
   resetWorld(); objs = []; dust = []; G.mode = 'cover';
-  G.tier = 4; setMass(Math.pow(floorOf(4) * 1.45, 2)); cam.zoom = targetZoom(p.r) * 1.1;
-  cam.ox = W * 0.2; cam.oy = H * 0.02;
+  G.tier = 4; setMass(Math.pow(floorOf(4) * 1.45, 2)); cam.zoom = targetZoom(p.r) * 1.6;
+  cam.ox = W * 0.22; cam.oy = H * 0.02;
   const r = p.r, add = (dx, dy, f, type, v, rot = 0) => { const o = { x: dx * r, y: dy * r, vx: 0, vy: 0, r: r * f, type, v, rot, vr: 0 }; objs.push(o); return o; };
-  add(-4.2, -2.4, 1.9, 5, 2); add(3.4, -2.0, 0.9, 4, 0); add(4.4, 2.3, 0.55, 4, 1); add(-2.6, 2.6, 0.45, 3, 0);
-  add(1.6, 2.9, 0.3, 3, 3); add(-1.4, -3.0, 0.32, 2, 1); add(2.4, -3.4, 0.22, 3, 2); add(-5.8, 1.1, 0.6, 4, 3); add(5.6, -0.4, 0.25, 2, 0);
+  add(4.4, -3.4, 1.6, 5, 2); add(-2.2, -3.9, 0.9, 4, 0); add(3.2, 2.9, 0.6, 4, 1); add(-2.6, 3.0, 0.45, 3, 0);
+  add(1.4, -2.6, 0.28, 3, 2); add(5.3, 0.6, 0.3, 2, 1); add(0.6, 4.2, 0.32, 3, 3); add(-4.3, 1.4, 0.5, 4, 3); add(2.4, -4.6, 0.22, 2, 0);
   for (let i = 0; i < 160; i++) { const a = rand(TAU), d = rand(1.6, 7) * r; dust.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, vx: 0, vy: 0, r: r * rand(0.03, 0.08), c: pick(DUSTC), tw: rand(TAU) }); }
-  rivals.push({ x: -3.6 * r, y: 1.2 * r, vx: 0, vy: 0, r: r * 0.5, m: r * r * 0.25, wa: 0, age: 0 });
+  rivals.push({ x: -2.2 * r, y: 1.3 * r, vx: 0, vy: 0, r: r * 0.5, m: r * r * 0.25, wa: 0, age: 0 });
   eating.push({ type: 3, v: 0, r: r * 0.42, dx: 1.5 * r, dy: -0.4 * r, t: 0.2, T: 0.6, rot: 0 });
   eating.push({ type: 2, v: 2, r: r * 0.3, dx: -1.2 * r, dy: 0.9 * r, t: 0.33, T: 0.55, rot: 1 });
   for (let i = 0; i < 260; i++) { const a = rand(TAU), d = rand(1.2, 3.2) * r, sp = r * rand(1, 3); parts.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, vx: -Math.sin(a) * sp, vy: Math.cos(a) * sp, life: 0, max: 99, col: pick(['255,200,140', '255,230,190', '180,220,255']), sp: true, s: rand(0.6, 1.6) }); }
