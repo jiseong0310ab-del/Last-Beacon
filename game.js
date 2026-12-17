@@ -346,8 +346,10 @@ window.addEventListener('resize', resize);
 /* ---------------- spawning ---------------- */
 function spawnEnemy(type, ang, distExtra) {
   const def = ET[type], sc = hpScale(G.night);
-  const d = viewRadius() + 30 + (distExtra || 0);
   const a = ang === undefined ? rand(0, TAU) : ang;
+  const ca = Math.abs(Math.cos(a)), sa = Math.abs(Math.sin(a));
+  const edge = Math.min(ca > 1e-3 ? W / 2 / ca : Infinity, sa > 1e-3 ? H / 2 / sa : Infinity) / S;
+  const d = edge + 40 + (distExtra || 0);
   G.enemies.push({
     type, def, x: Math.cos(a) * d, y: Math.sin(a) * d, hp: def.hp * sc, maxHp: def.hp * sc,
     r: def.r, spd: def.spd * rand(0.9, 1.12), t: rand(0, 10), lit: 0, flash: 0, ring: -1, kx: 0, ky: 0,
