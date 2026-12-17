@@ -189,7 +189,7 @@ function makeSprite(type, v) {
     gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.55, col); gr.addColorStop(1, col);
     g.fillStyle = gr; g.beginPath(); g.arc(c, c, R, 0, TAU); g.fill();
     g.save(); g.beginPath(); g.arc(c, c, R, 0, TAU); g.clip(); g.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 60; i++) { g.fillStyle = 'rgba(255,255,255,' + rand(0.03, 0.12) + ')'; g.beginPath(); g.arc(c + rand(-R, R), c + rand(-R, R), rand(2, 6), 0, TAU); g.fill(); }
+    for (let i = 0; i < 90; i++) { g.fillStyle = 'rgba(255,255,255,' + rand(0.02, 0.07) + ')'; g.beginPath(); g.arc(c + rand(-R, R), c + rand(-R, R), rand(1.5, 4), 0, TAU); g.fill(); }
     g.restore();
     can.k = c / R;
   } else {
@@ -277,7 +277,7 @@ function startRun(fresh) {
   setMass(R0 * R0); G.tier = 0; G.peakR = R0; G.eaten = 0; G.runT = 0; G.won = false; G.rivalT = 14;
   G.mode = 'play'; G.hintT = 9;
   const skip = /[?&]skip=(\d)/.exec(location.search || ''); // testing shortcut: start at a later tier
-  if (skip && fresh !== 'x') { G.tier = +skip[1]; setMass(Math.pow(floorOf(G.tier) * 1.2, 2)); cam.zoom = targetZoom(p.r); objs = []; dust = []; fillWorld(0.3); }
+  if (skip && fresh !== 'x') { G.tier = +skip[1]; setMass(Math.pow(floorOf(G.tier) * 1.2, 2)); cam.zoom = targetZoom(p.r); objs = []; dust = []; fillWorld(0.3); G.banner = { title: TIERS[G.tier].toUpperCase(), sub: TIER_SUB[G.tier], t: 0 }; }
   // clear a safe pocket around the start and put some snacks in it
   for (const o of objs) if (o.r >= p.r * 0.9 && Math.hypot(o.x - p.x, o.y - p.y) < o.r + p.r * 8) o.dead = true;
   for (let i = 0; i < 7; i++) spawnObj(p.r * 2.2, p.r * 6, rand(0.15, 0.5));
