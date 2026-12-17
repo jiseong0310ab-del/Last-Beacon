@@ -487,7 +487,7 @@ function update(dt) {
     rv.x += rv.vx * dt; rv.y += rv.vy * dt;
     for (const o of objs) {
       if (o.dead || o.r > rv.r * 0.95) continue;
-      if (Math.hypot(o.x - rv.x, o.y - rv.y) < rv.r * 0.9 + o.r * 0.25) { o.dead = true; rv.m += o.r * o.r * 0.7; rv.r = Math.sqrt(rv.m); burst(o.x, o.y, 8, '200,160,255', rv.r, false, 0.8); }
+      if (Math.hypot(o.x - rv.x, o.y - rv.y) < rv.r * 0.9 + o.r * 0.25) { o.dead = true; rv.m = Math.min(rv.m + o.r * o.r * 0.7, Math.pow(Math.max(rv.r, p.r * 1.7), 2)); rv.r = Math.sqrt(rv.m); burst(o.x, o.y, 8, '200,160,255', rv.r, false, 0.8); }
     }
     rv.m *= 1 - 0.012 * dt; rv.r = Math.sqrt(rv.m);
     if (!live) continue;
