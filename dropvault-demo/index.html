@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DropVault — Live Demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0f1220;color:#eef0ff}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 28px;background:#171b31}
+.brand{font-weight:800;font-size:22px;color:#fff;text-decoration:none}nav a{color:#b9c0ff;margin-left:18px;text-decoration:none}
+main{max-width:980px;margin:0 auto;padding:32px 20px 56px}h1{font-size:34px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+.card{background:#1b2040;border:1px solid #2c3468;border-radius:16px;padding:22px}
+.card.wide{max-width:640px}.price{font-size:26px;font-weight:800;color:#7ef0c1}
+.btn{display:inline-block;background:#6c5cff;color:#fff;border:0;border-radius:10px;padding:12px 18px;font-weight:700;cursor:pointer;text-decoration:none}
+.btn.small{padding:8px 12px}label{display:block;margin:14px 0}input,textarea{width:100%;margin-top:6px;padding:11px;border-radius:9px;border:1px solid #39427c;background:#12162c;color:#fff}
+table{width:100%;border-collapse:collapse;background:#1b2040}td{padding:12px;border-bottom:1px solid #2c3468;vertical-align:top}
+.muted{color:#aab2e8}.ok{background:#123b2a;padding:14px;border-radius:10px;word-break:break-all}
+footer{text-align:center;color:#8b93c9;padding:24px}code{color:#7ef0c1}
+.demo-banner{background:#3a2f12;color:#ffd97e;padding:12px 20px;text-align:center;font-weight:600}
+</style></head><body>
+<div class="demo-banner">Live demo with sample data — no real payments, no personal data is collected or stored. The full self-hosted Node.js app is in the purchased package.</div>
+<header><a class="brand" href="#/">DropVault Store</a>
+<nav><a href="#/">Store</a><a href="#/admin">Admin</a></nav></header>
+<main id="app"></main>
+<footer>Powered by DropVault · Secure expiring download links · by Somari Studio</footer>
+<script>
+const products=[
+ {id:'p1',slug:'cozy-cafe-bgm-pack',title:'Cozy Cafe BGM Pack',description:'Six warm cafe background tracks (WAV + MP3) for streams and videos.',priceCents:1900,fileName:'cozy-cafe-bgm-pack.zip'},
+ {id:'p2',slug:'creator-overlay-kit',title:'Creator Overlay Kit',description:'Stream overlays, alerts and panels in a clean violet theme.',priceCents:2900,fileName:'creator-overlay-kit.zip'},
+ {id:'p3',slug:'ebook-launch-workbook',title:'Ebook Launch Workbook',description:'A 30-day workbook to plan, price and launch your first ebook.',priceCents:999,fileName:'ebook-launch-workbook.pdf'}
+];
+let orders=2,tokens=[];
+const money=c=>'USD '+(c/100).toFixed(2);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const app=document.getElementById('app');
+function store(){
+ app.innerHTML='<h1>Digital products</h1><section class="grid">'+products.map(x=>
+  `<article class="card"><h2>${esc(x.title)}</h2><p>${esc(x.description)}</p>
+   <p class="price">${money(x.priceCents)}</p>
+   <a class="btn" href="#/product/${x.slug}">View &amp; buy</a></article>`).join('')+'</section>';
+}
+function product(slug){
+ const x=products.find(v=>v.slug===slug);
+ if(!x){app.innerHTML='<h1>Product not found</h1>';return;}
+ app.innerHTML=`<article class="card wide"><h1>${esc(x.title)}</h1>
+  <p>${esc(x.description)}</p><p class="price">${money(x.priceCents)}</p>
+  <form id="buy"><label>Email for delivery <input type="email" required placeholder="you@example.com"></label>
+  <button class="btn" type="submit">Buy now — secure checkout</button></form>
+  <p class="muted">In the full app you are redirected to the payment provider
+  (Stripe / PayPal / Lemon Squeezy link set by the seller). After payment, the seller
+  (or your payment webhook) issues a private download link that expires in 7 days,
+  capped at 5 downloads. This demo skips payment and issues a sample link instantly.</p>
+  <div id="result"></div></article>`;
+ document.getElementById('buy').onsubmit=e=>{e.preventDefault();orders++;
+  const t=issue(x);
+  document.getElementById('result').innerHTML=
+   `<p class="ok">Demo order recorded. Your private download link:<br>
+    <code>#/download/${t.id}</code><br>Expires in 7 days · max 5 downloads ·
+    <a href="#/download/${t.id}" style="color:#7ef0c1">open download page</a></p>`;};
+}
+function issue(x){
+ const t={id:Math.random().toString(36).slice(2,14)+Math.random().toString(36).slice(2,10),
+  product:x,downloads:0,maxDownloads:5,expires:new Date(Date.now()+7*864e5)};
+ tokens.push(t);return t;
+}
+function download(id){
+ const t=tokens.find(v=>v.id===id);
+ if(!t){app.innerHTML='<h1>Download link not found</h1><p class="muted">Links issued in this demo live only in your browser session. Issue one from a product page or the Admin panel.</p>';return;}
+ if(t.downloads>=t.maxDownloads){app.innerHTML='<h1>Download limit reached</h1><p>Contact the seller for a new link.</p>';return;}
+ app.innerHTML=`<article class="card wide"><h1>${esc(t.product.title)}</h1>
+  <p>File: <code>${esc(t.product.fileName)}</code></p>
+  <p class="muted">Downloads used: ${t.downloads} / ${t.maxDownloads} · Expires ${t.expires.toDateString()}</p>
+  <button class="btn" id="dl">Download file</button></article>`;
+ document.getElementById('dl').onclick=()=>{t.downloads++;
+  const blob=new Blob(['DropVault demo sample file for '+t.product.title+'\nThe real file is delivered by your self-hosted DropVault server.\n'],{type:'text/plain'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=t.product.fileName.replace(/\.(zip|pdf)$/,'-sample.txt');a.click();download(id);};
+}
+function admin(){
+ const rows=products.map(x=>`<tr><td>${esc(x.title)}<br><small>/product/${x.slug}</small></td>
+  <td>${money(x.priceCents)}</td><td>${esc(x.fileName)}</td>
+  <td><form data-issue="${x.id}"><input type="email" placeholder="buyer@email" required>
+  <button class="btn small" type="submit">Issue download link</button></form></td></tr>`).join('');
+ app.innerHTML=`<h1>Admin</h1>
+  <p class="muted">Demo mode: no password here. The full app protects this panel with
+  ADMIN_PASSWORD and a signed session cookie.</p><div id="issued"></div>
+  <h2>Add product</h2>
+  <form id="add" class="card wide">
+   <label>Title <input name="title" required></label>
+   <label>Description <textarea name="description" rows="3"></textarea></label>
+   <label>Price (USD) <input name="price" type="number" step="0.01" min="0" value="19.00"></label>
+   <label>Payment link (Stripe / PayPal / Lemon Squeezy)
+    <input name="paymentLink" type="url" placeholder="https://buy.stripe.com/..."></label>
+   <label>Digital file (ZIP/PDF/MP3…) <input name="file" type="file"></label>
+   <button class="btn" type="submit">Publish product</button></form>
+  <h2>Products (${products.length}) · Orders (${orders}) · Tokens (${tokens.length})</h2>
+  <table>${rows}</table>
+  <h2>Automation API</h2>
+  <p class="muted">The full app exposes <code>POST /api/issue-token</code> with a secret-header
+  check, ready for Stripe/PayPal webhooks via Zapier, Make or n8n. It returns
+  <code>{ downloadUrl, expiresAt, maxDownloads }</code>.</p>`;
+ document.querySelectorAll('[data-issue]').forEach(f=>f.onsubmit=e=>{e.preventDefault();
+  const x=products.find(v=>v.id===f.dataset.issue);const t=issue(x);
+  document.getElementById('issued').innerHTML=
+   `<p class="ok">Download link: <code>#/download/${t.id}</code> (expires in 7 days, 5 downloads) ·
+    <a href="#/download/${t.id}" style="color:#7ef0c1">open</a></p>`;});
+ document.getElementById('add').onsubmit=e=>{e.preventDefault();
+  const fd=new FormData(e.target);const title=fd.get('title');
+  products.push({id:'p'+Date.now(),slug:title.toLowerCase().replace(/[^a-z0-9]+/g,'-'),
+   title,description:fd.get('description')||'',priceCents:Math.round(Number(fd.get('price')||0)*100),
+   fileName:(fd.get('file')&&fd.get('file').name)||'product.zip'});
+  admin();};
+}
+function route(){
+ const h=location.hash||'#/';
+ if(h.startsWith('#/product/'))product(h.slice(10));
+ else if(h.startsWith('#/download/'))download(h.slice(11));
+ else if(h==='#/admin')admin();
+ else store();
+ window.scrollTo(0,0);
+}
+addEventListener('hashchange',route);route();
+</script></body></html>
